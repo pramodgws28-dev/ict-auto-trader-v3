@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICT Auto Trader V3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:#eef2ff;font-family:Arial,sans-serif}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+h1{margin:0;font-size:24px}
+h2,h3{margin-top:0}
+.badge{background:#315cff;padding:5px 9px;border-radius:8px;font-size:12px}
+.muted{color:#9ca9bd}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:#111d30;border:1px solid #293a56;border-radius:14px;padding:16px}
+.full{grid-column:1/-1}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button,input,select{padding:11px;border-radius:9px;border:1px solid #405473;background:#0b1728;color:#fff}
+button{background:#4169e1;border:0;font-weight:bold}
+button.danger{background:#a83245}
+button.off{background:#303b50}
+input{width:100%}
+label{display:block;margin:9px 0}
+.green{color:#70e2a8}.yellow{color:#ffd36e}.red{color:#ff7185}
+.big{font-size:25px;font-weight:bold}
+.signal{padding:14px;border-radius:10px;background:#0b1728;margin-top:10px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px;border-bottom:1px solid #293a56}
+.small{font-size:12px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<div class="top">
+<div>
+<h1>ICT Auto Trader <span class="badge">V3</span></h1>
+<div class="muted">Upstox • ICT • Paper Trading</div>
+</div>
+<div>Broker: <b id="broker">Checking...</b></div>
+</div>
+
+<div class="grid">
+
+<section class="card">
+<h3>Broker</h3>
+<p class="muted">Connect your Upstox account. Live orders remain locked.</p>
+<button onclick="connect()">Connect Upstox</button>
+</section>
+
+<section class="card">
+<h3>Trading Mode</h3>
+<div class="row">
+<button class="off">PAPER TRADING: ON</button>
+<button class="danger">LIVE TRADING: OFF</button>
+</div>
+<p class="muted small">Paper trading is enabled by default.</p>
+</section>
+
+<section class="card full">
+<h3>Instrument Universe</h3>
+<div class="row">
+<label><input type="checkbox" checked> NIFTY Futures</label>
+<label><input type="checkbox" checked> BANK NIFTY Futures</label>
+<label><input type="checkbox" checked> Stocks</label>
+<label><input type="checkbox" checked> NIFTY Options</label>
+<label><input type="checkbox" checked> BANK NIFTY Options</label>
+</div>
+</section>
+
+<section class="card">
+<h3>ICT Setup Engine</h3>
+<table>
+<tr><th>Condition</th><th>Status</th></tr>
+<tr><td>HTF Bias</td><td id="htf">WAITING</td></tr>
+<tr><td>Liquidity Sweep</td><td id="liq">WAITING</td></tr>
+<tr><td>MSS / CHOCH</td><td id="mss">WAITING</td></tr>
+<tr><td>Displacement</td><td id="disp">WAITING</td></tr>
+<tr><td>FVG</td><td id="fvg">WAITING</td></tr>
+<tr><td>Order Block</td><td id="ob">WAITING</td></tr>
+<tr><td>Risk / Reward</td><td id="rr">WAITING</td></tr>
+</table>
+</section>
+
+<section class="card">
+<h3>Risk Engine</h3>
+
+<label>Capital ₹
+<input id="capital" type="number" value="100000">
+</label>
+
+<label>Risk / Trade %
+<input id="risk" type="number" value="1" step=".1">
+</label>
+
+<label>Max Daily Loss %
+<input id="daily" type="number" value="2" step=".1">
+</label>
+
+<p>Risk amount: <b id="riskAmt">₹1,000</b></p>
+<p>Max daily loss: <b id="dailyAmt">₹2,000</b></p>
+</section>
+
+<section class="card full">
+<h3>Market Input / Paper Signal</h3>
+
+<div class="grid">
+
+<div>
+<label>Instrument
+<select id="instrument">
+<option>NIFTY Futures</option>
+<option>BANK NIFTY Futures</option>
+<option>Stock</option>
+</select>
+</label>
+
+<label>Current Price
+<input id="price" type="number" placeholder="Enter current price">
+</label>
+</div>
+
+<div>
+<label>Liquidity Sweep
+<select id="sweep">
+<option value="none">None</option>
+<option value="sell">Sell-side swept</option>
+<option value="buy">Buy-side swept</option>
+</select>
+</label>
+
+<label>MSS / CHOCH
+<select id="structure">
+<option value="none">None</option>
+<option value="bull">Bullish MSS / CHOCH</option>
+<option value="bear">Bearish MSS / CHOCH</option>
+</select>
+</label>
+</div>
+
+</div>
+
+<button onclick="generateSignal()">Generate ICT Signal</button>
+
+<div id="signal" class="signal">
+<div class="yellow">WAITING</div>
+<div class="muted">Enter market conditions to generate a paper signal.</div>
+</div>
+</section>
+
+<section class="card full">
+<h3>Signal Monitor</h3>
+<table>
+<tr>
+<th>Instrument</th>
+<th>ICT Score</th>
+<th>Entry</th>
+<th>SL</th>
+<th>Target</th>
+<th>Status</th>
+</tr>
+<tr>
+<td id="sInstrument">NIFTY Futures</td>
+<td id="score">-</td>
+<td id="entry">-</td>
+<td id="sl">-</td>
+<td id="target">-</td>
+<td id="status" class="yellow">WAITING</td>
+</tr>
+</table>
+</section>
+
+<section class="card full">
+<h3>WhatsApp Alerts</h3>
+<div class="row">
+<label><input type="checkbox" checked> Buy/Sell Signal</label>
+<label><input type="checkbox" checked> Order Executed</label>
+<label><input type="checkbox" checked> SL Hit</label>
+<label><input type="checkbox" checked> Target Hit</label>
+<label><input type="checkbox" checked> Daily Summary</label>
+</div>
+<p class="muted small">
+WhatsApp Business/Cloud API can be connected separately.
+</p>
+</section>
+
+<section class="card full">
+<h3>Safety</h3>
+<button class="danger" onclick="emergencyStop()">
+🛑 EMERGENCY STOP
+</button>
+<p class="muted">
+Paper trading first. Live execution is intentionally disabled in V3.
+</p>
+</section>
+
+</div>
+</div>
+
+<script>
+
+function connect(){
