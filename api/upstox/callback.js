@@ -1,4 +1,4 @@
-api/upstox/callback.js
+
 
 export default async function handler(req, res) {
   try {
