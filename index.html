@@ -2,205 +2,212 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ICT Auto Trader V3</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#07111f;color:#eef2ff;font-family:Arial,sans-serif}
-.wrap{max-width:1000px;margin:auto;padding:16px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-h1{margin:0;font-size:24px}
-h2,h3{margin-top:0}
-.badge{background:#315cff;padding:5px 9px;border-radius:8px;font-size:12px}
-.muted{color:#9ca9bd}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.card{background:#111d30;border:1px solid #293a56;border-radius:14px;padding:16px}
-.full{grid-column:1/-1}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-button,input,select{padding:11px;border-radius:9px;border:1px solid #405473;background:#0b1728;color:#fff}
-button{background:#4169e1;border:0;font-weight:bold}
-button.danger{background:#a83245}
-button.off{background:#303b50}
-input{width:100%}
-label{display:block;margin:9px 0}
-.green{color:#70e2a8}.yellow{color:#ffd36e}.red{color:#ff7185}
-.big{font-size:25px;font-weight:bold}
-.signal{padding:14px;border-radius:10px;background:#0b1728;margin-top:10px}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:9px;border-bottom:1px solid #293a56}
-.small{font-size:12px}
-@media(max-width:700px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#17243a;--line:#263650;--text:#e8eef8;--muted:#9aabc2;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Arial,sans-serif}
+header{padding:18px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted)}main{max-width:1100px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.status{font-weight:bold}.pill{padding:4px 9px;border-radius:20px;background:#263650;color:var(--muted);font-size:12px}
+button{background:#2563eb;color:white;border:0;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
+button.secondary{background:#334155}button.danger{background:#991b1b}button:disabled{opacity:.5;cursor:not-allowed}
+label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}input,select{width:100%;background:#0b1424;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:7px}
+.metric{font-size:22px;font-weight:bold;margin-top:4px}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+.small{font-size:12px;color:var(--muted)}.wide{width:100%}.notice{border-left:3px solid var(--amber);padding:9px 12px;background:#2a2417;color:#f5d79a;border-radius:5px;margin-top:10px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:normal}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 </style>
 </head>
-
 <body>
-<div class="wrap">
+<header>
+  <div><h1>ICT Auto Trader V3</h1><div class="small">Upstox-connected trading dashboard</div></div>
+  <div class="row"><span id="brokerStatus" class="pill">Broker: Checking…</span><button onclick="connectUpstox()">Connect / Reconnect Upstox</button></div>
+</header>
+<main>
+  <div class="grid">
+    <section class="panel"><div class="muted">Broker connection</div><div id="brokerMetric" class="metric">Checking…</div><div id="brokerDetail" class="small">Checking secure session…</div></section>
+    <section class="panel"><div class="muted">Trading mode</div><div id="modeMetric" class="metric warn">PAPER MODE</div><div class="small">Live order execution is locked until backend safeguards are installed and verified.</div></section>
+    <section class="panel"><div class="muted">Daily P&amp;L</div><div id="pnlMetric" class="metric">₹0.00</div><div class="small">Paper-trading display only; not broker P&amp;L.</div></section>
+  </div>
 
-<div class="top">
-<div>
-<h1>ICT Auto Trader <span class="badge">V3</span></h1>
-<div class="muted">Upstox • ICT • Paper Trading</div>
-</div>
-<div>Broker: <b id="broker">Checking...</b></div>
-</div>
+  <div class="grid">
+    <section class="panel">
+      <h2>Risk management</h2>
+      <label for="capital">Trading capital (₹)</label><input id="capital" type="number" min="0" value="100000">
+      <label for="riskPct">Risk per trade (%)</label><input id="riskPct" type="number" min="0.1" max="5" step="0.1" value="1">
+      <label for="dailyPct">Maximum daily loss (%)</label><input id="dailyPct" type="number" min="0.1" max="10" step="0.1" value="2">
+      <div class="grid">
+        <div><div class="small">Risk per trade</div><div id="riskAmount" class="metric">₹1,000</div></div>
+        <div><div class="small">Daily loss limit</div><div id="dailyAmount" class="metric">₹2,000</div></div>
+      </div>
+      <div class="notice">These are planning limits for the dashboard. Server-side validation is required before any live order can be sent.</div>
+    </section>
 
-<div class="grid">
+    <section class="panel">
+      <h2>Market setup input (manual test)</h2>
+      <label for="instrument">Instrument</label>
+      <select id="instrument"><option>NIFTY</option><option>BANKNIFTY</option><option>FINNIFTY</option><option>RELIANCE</option><option>HDFCBANK</option></select>
+      <label for="price">Current price</label><input id="price" type="number" min="0" step="0.05" placeholder="Enter price">
+      <label for="sweep">Liquidity condition</label>
+      <select id="sweep"><option value="none">Not confirmed</option><option value="sellside">Sell-side liquidity swept</option><option value="buyside">Buy-side liquidity swept</option></select>
+      <label for="structure">Market structure</label>
+      <select id="structure"><option value="none">Not confirmed</option><option value="bullish">Bullish BOS / MSS</option><option value="bearish">Bearish BOS / MSS</option></select>
+      <button class="wide" onclick="generatePaperSignal()">Evaluate manual paper setup</button>
+      <div class="small" style="margin-top:8px">This is a manual demonstration only. It does not read live candles or calculate a validated ICT setup.</div>
+    </section>
+  </div>
 
-<section class="card">
-<h3>Broker</h3>
-<p class="muted">Connect your Upstox account. Live orders remain locked.</p>
-<button onclick="connect()">Connect Upstox</button>
-</section>
+  <section class="panel">
+    <div class="row"><h2>Signal monitor</h2><span id="signalStatus" class="pill">Waiting for setup</span></div>
+    <table><tbody>
+      <tr><th>Instrument</th><td id="sigInstrument">—</td><th>Direction</th><td id="sigDirection">—</td></tr>
+      <tr><th>Entry reference</th><td id="sigEntry">—</td><th>Stop loss</th><td id="sigSL">—</td></tr>
+      <tr><th>Target reference</th><td id="sigTarget">—</td><th>Setup basis</th><td id="sigBasis">—</td></tr>
+    </tbody></table>
+  </section>
 
-<section class="card">
-<h3>Trading Mode</h3>
-<div class="row">
-<button class="off">PAPER TRADING: ON</button>
-<button class="danger">LIVE TRADING: OFF</button>
-</div>
-<p class="muted small">Paper trading is enabled by default.</p>
-</section>
-
-<section class="card full">
-<h3>Instrument Universe</h3>
-<div class="row">
-<label><input type="checkbox" checked> NIFTY Futures</label>
-<label><input type="checkbox" checked> BANK NIFTY Futures</label>
-<label><input type="checkbox" checked> Stocks</label>
-<label><input type="checkbox" checked> NIFTY Options</label>
-<label><input type="checkbox" checked> BANK NIFTY Options</label>
-</div>
-</section>
-
-<section class="card">
-<h3>ICT Setup Engine</h3>
-<table>
-<tr><th>Condition</th><th>Status</th></tr>
-<tr><td>HTF Bias</td><td id="htf">WAITING</td></tr>
-<tr><td>Liquidity Sweep</td><td id="liq">WAITING</td></tr>
-<tr><td>MSS / CHOCH</td><td id="mss">WAITING</td></tr>
-<tr><td>Displacement</td><td id="disp">WAITING</td></tr>
-<tr><td>FVG</td><td id="fvg">WAITING</td></tr>
-<tr><td>Order Block</td><td id="ob">WAITING</td></tr>
-<tr><td>Risk / Reward</td><td id="rr">WAITING</td></tr>
-</table>
-</section>
-
-<section class="card">
-<h3>Risk Engine</h3>
-
-<label>Capital ₹
-<input id="capital" type="number" value="100000">
-</label>
-
-<label>Risk / Trade %
-<input id="risk" type="number" value="1" step=".1">
-</label>
-
-<label>Max Daily Loss %
-<input id="daily" type="number" value="2" step=".1">
-</label>
-
-<p>Risk amount: <b id="riskAmt">₹1,000</b></p>
-<p>Max daily loss: <b id="dailyAmt">₹2,000</b></p>
-</section>
-
-<section class="card full">
-<h3>Market Input / Paper Signal</h3>
-
-<div class="grid">
-
-<div>
-<label>Instrument
-<select id="instrument">
-<option>NIFTY Futures</option>
-<option>BANK NIFTY Futures</option>
-<option>Stock</option>
-</select>
-</label>
-
-<label>Current Price
-<input id="price" type="number" placeholder="Enter current price">
-</label>
-</div>
-
-<div>
-<label>Liquidity Sweep
-<select id="sweep">
-<option value="none">None</option>
-<option value="sell">Sell-side swept</option>
-<option value="buy">Buy-side swept</option>
-</select>
-</label>
-
-<label>MSS / CHOCH
-<select id="structure">
-<option value="none">None</option>
-<option value="bull">Bullish MSS / CHOCH</option>
-<option value="bear">Bearish MSS / CHOCH</option>
-</select>
-</label>
-</div>
-
-</div>
-
-<button onclick="generateSignal()">Generate ICT Signal</button>
-
-<div id="signal" class="signal">
-<div class="yellow">WAITING</div>
-<div class="muted">Enter market conditions to generate a paper signal.</div>
-</div>
-</section>
-
-<section class="card full">
-<h3>Signal Monitor</h3>
-<table>
-<tr>
-<th>Instrument</th>
-<th>ICT Score</th>
-<th>Entry</th>
-<th>SL</th>
-<th>Target</th>
-<th>Status</th>
-</tr>
-<tr>
-<td id="sInstrument">NIFTY Futures</td>
-<td id="score">-</td>
-<td id="entry">-</td>
-<td id="sl">-</td>
-<td id="target">-</td>
-<td id="status" class="yellow">WAITING</td>
-</tr>
-</table>
-</section>
-
-<section class="card full">
-<h3>WhatsApp Alerts</h3>
-<div class="row">
-<label><input type="checkbox" checked> Buy/Sell Signal</label>
-<label><input type="checkbox" checked> Order Executed</label>
-<label><input type="checkbox" checked> SL Hit</label>
-<label><input type="checkbox" checked> Target Hit</label>
-<label><input type="checkbox" checked> Daily Summary</label>
-</div>
-<p class="muted small">
-WhatsApp Business/Cloud API can be connected separately.
-</p>
-</section>
-
-<section class="card full">
-<h3>Safety</h3>
-<button class="danger" onclick="emergencyStop()">
-🛑 EMERGENCY STOP
-</button>
-<p class="muted">
-Paper trading first. Live execution is intentionally disabled in V3.
-</p>
-</section>
-
-</div>
-</div>
+  <div class="grid">
+    <section class="panel">
+      <h2>Automation configuration</h2>
+      <label for="timeframe">Signal timeframe</label><select id="timeframe"><option>5 minute</option><option selected>15 minute</option><option>1 hour</option><option>Daily</option></select>
+      <label for="strategy">Strategy universe</label><select id="strategy"><option>All F&amp;O</option><option>NIFTY / BANKNIFTY only</option><option>NIFTY 50 stocks</option></select>
+      <label for="orderStyle">Execution preference</label><select id="orderStyle"><option>Automatic entry + SL + target</option><option>Signal only</option></select>
+      <div class="notice">Automation settings are saved only in this browser view at present. The live market scanner and server-side order engine are the next development stage.</div>
+    </section>
+    <section class="panel">
+      <h2>Safety controls</h2>
+      <div class="row"><span>Paper trading</span><span class="pill good">ON</span></div>
+      <div class="row" style="margin-top:10px"><span>Live trading</span><span class="pill warn">LOCKED</span></div>
+      <div class="row" style="margin-top:10px"><span>Emergency stop (local demo)</span><span id="stopState" class="pill good">Not triggered</span></div>
+      <button class="danger wide" style="margin-top:14px" onclick="emergencyStop()">Emergency stop — disable paper signals</button>
+      <div class="small" style="margin-top:8px">This button only stops this page's paper-signal demo. It does not cancel broker orders or positions.</div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Development status</h2>
+    <table>
+      <tr><th>Module</th><th>Status</th></tr>
+      <tr><td>Upstox OAuth / session status</td><td class="good">Connected API check supported</td></tr>
+      <tr><td>Dashboard and risk calculator</td><td class="good">Included in this file</td></tr>
+      <tr><td>Live candle feed and F&amp;O instrument master</td><td class="warn">To be integrated</td></tr>
+      <tr><td>ICT scanner (BOS/MSS, sweep, FVG, OB, IDM)</td><td class="warn">To be integrated and validated</td></tr>
+      <tr><td>Server-side order placement / modify / cancel</td><td class="warn">Not enabled</td></tr>
+      <tr><td>Persistent kill switch and broker-side risk checks</td><td class="warn">Required before live mode</td></tr>
+    </table>
+  </section>
+</main>
+<footer>Research and development dashboard. Not investment advice. Verify every signal and test in paper mode before considering live execution.</footer>
 
 <script>
+let paperStopped = false;
 
-function connect(){
+function connectUpstox() {
+  window.location.href = "/api/upstox/login";
+}
+
+async function checkBrokerStatus() {
+  const status = document.getElementById("brokerStatus");
+  const metric = document.getElementById("brokerMetric");
+  const detail = document.getElementById("brokerDetail");
+  try {
+    const response = await fetch("/api/upstox/status", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Status API returned " + response.status);
+    const data = await response.json();
+    if (data.connected === true) {
+      status.textContent = "Broker: Connected";
+      status.className = "pill good";
+      metric.textContent = "CONNECTED";
+      metric.className = "metric good";
+      const broker = data.broker || "UPSTOX";
+      detail.textContent = broker + " session verified by status API.";
+    } else {
+      status.textContent = "Broker: Not connected";
+      status.className = "pill warn";
+      metric.textContent = "NOT CONNECTED";
+      metric.className = "metric warn";
+      detail.textContent = "Use Connect / Reconnect Upstox.";
+    }
+  } catch (error) {
+    status.textContent = "Broker: Status unavailable";
+    status.className = "pill warn";
+    metric.textContent = "CHECK FAILED";
+    metric.className = "metric warn";
+    detail.textContent = "Check /api/upstox/status and Vercel deployment logs.";
+    console.error("Broker status check failed:", error);
+  }
+}
+
+function formatINR(value) {
+  return "₹" + Number(value || 0).toLocaleString("en-IN", {maximumFractionDigits: 2});
+}
+
+function updateRiskAmounts() {
+  const capital = Math.max(0, Number(document.getElementById("capital").value) || 0);
+  const riskPct = Math.max(0, Number(document.getElementById("riskPct").value) || 0);
+  const dailyPct = Math.max(0, Number(document.getElementById("dailyPct").value) || 0);
+  document.getElementById("riskAmount").textContent = formatINR(capital * riskPct / 100);
+  document.getElementById("dailyAmount").textContent = formatINR(capital * dailyPct / 100);
+}
+["capital", "riskPct", "dailyPct"].forEach(id => {
+  document.getElementById(id).addEventListener("input", updateRiskAmounts);
+});
+
+function generatePaperSignal() {
+  if (paperStopped) {
+    alert("Emergency stop is active. Reload the page to reset this paper demo.");
+    return;
+  }
+  const instrument = document.getElementById("instrument").value;
+  const price = Number(document.getElementById("price").value);
+  const sweep = document.getElementById("sweep").value;
+  const structure = document.getElementById("structure").value;
+  if (!(price > 0)) {
+    alert("Please enter a valid current price.");
+    return;
+  }
+  let direction = "NO TRADE";
+  let basis = "Insufficient confirmation";
+  let sl = "—", target = "—";
+  if (sweep === "sellside" && structure === "bullish") {
+    direction = "PAPER BUY";
+    basis = "Sell-side sweep + bullish structure (manual input)";
+    sl = formatINR(price * 0.995);
+    target = formatINR(price * 1.01);
+  } else if (sweep === "buyside" && structure === "bearish") {
+    direction = "PAPER SELL";
+    basis = "Buy-side sweep + bearish structure (manual input)";
+    sl = formatINR(price * 1.005);
+    target = formatINR(price * 0.99);
+  }
+  document.getElementById("sigInstrument").textContent = instrument;
+  document.getElementById("sigDirection").textContent = direction;
+  document.getElementById("sigEntry").textContent = formatINR(price);
+  document.getElementById("sigSL").textContent = sl;
+  document.getElementById("sigTarget").textContent = target;
+  document.getElementById("sigBasis").textContent = basis;
+  const badge = document.getElementById("signalStatus");
+  badge.textContent = direction === "NO TRADE" ? "No confirmed setup" : "Manual paper signal";
+  badge.className = "pill " + (direction === "NO TRADE" ? "warn" : "good");
+}
+
+function emergencyStop() {
+  paperStopped = true;
+  document.getElementById("stopState").textContent = "ACTIVE";
+  document.getElementById("stopState").className = "pill bad";
+  document.getElementById("signalStatus").textContent = "Paper signals disabled";
+  document.getElementById("signalStatus").className = "pill bad";
+  alert("Paper-signal demo disabled on this page. No broker order cancellation is performed.");
+}
+
+updateRiskAmounts();
+checkBrokerStatus();
+setInterval(checkBrokerStatus, 20000);
+</script>
+</body>
+</html>
